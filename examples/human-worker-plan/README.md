@@ -44,7 +44,7 @@ the literal word "human" in their names.
 
 Both, deliberately. The plan-level line lifts the floor; the freeze and the runner's "never
 dispatch this to a model" behaviour key off the *task's* owner containing the word `human`
-(`is_human_owned` in [`../../scripts/validate-plan.py`](../../scripts/validate-plan.py)). Write
+(`is_human_owned` in `scripts/validate-plan.py`, in the Grillin repository). Write
 only the plan-level line and you take the discount without the bill: the models stop being
 checked and nothing ever freezes. Keep the person's name in the same line — the gate reads the
 whole owner string, so `Priya (human, incident commander)` is both a real person and a legible
@@ -141,9 +141,10 @@ It exits 0 with T1 in flight and its contract frozen.
 
 ---
 
-**See also:** [`../../QUICKSTART.md`](../../QUICKSTART.md) §0b question 3 (where the question is
-asked), [`../../OPERATING-THE-PLAN.md`](../../OPERATING-THE-PLAN.md) §10b (a task a person owns
-is parked, never dispatched), [`../../tests/test-human-workers.sh`](../../tests/test-human-workers.sh)
-(the harness that asserts both halves of the trade), and
-[`../research-first-plan/PLAN.md`](../research-first-plan/PLAN.md) for the same size of plan
-worked by agents.
+**See also**, all in the Grillin repository: `QUICKSTART.md` §0b question 3 (where the question
+is asked), `OPERATING-THE-PLAN.md` §10b (a task a person owns is parked, never dispatched),
+`tests/test-human-workers.sh` (the harness that asserts both halves of the trade), and
+`examples/research-first-plan/PLAN.md` for the same size of plan worked by agents.
+
+Those are paths, not links, and deliberately: this example is meant to be copied out of the
+repository, and a link that climbs above it would dangle the moment it was.

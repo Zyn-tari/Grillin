@@ -49,7 +49,11 @@ jobs:
           fail=0
           probe() { # name, check, mutation
             rm -rf /tmp/mut && cp -r examples/minimal-passing-plan /tmp/mut
-            sed -i 's|\[`../a-real-first-plan`\](../a-real-first-plan)|the failing example|' /tmp/mut/PLAN.md
+            # A sed used to sit here, rewriting the fixture's link to
+            # `../a-real-first-plan` so the copy under /tmp did not dangle. The
+            # example no longer carries that link — D19 made every example
+            # portable — so the workaround is gone with the defect it worked
+            # around. tests/test-examples-portable.py now asserts that.
             ( cd /tmp/mut && eval "$3" )
             if ./scripts/validate-plan.py /tmp/mut --run-gates 2>&1 | grep -q "^FAIL — $2"; then
               echo "  ok    $1"
@@ -182,6 +186,13 @@ jobs:
 
       - name: the one-task example is a valid plan
         run: ./scripts/validate-plan.py examples/one-task-plan --run-gates
+
+      # The three steps above gate each example WHERE IT SITS. README tells a
+      # newcomer to copy one, and copying was the thing that broke them: seven
+      # links climbed out of the example directory and resolved only inside the
+      # repository. This step gates them where a newcomer actually puts them.
+      - name: an example you are told to copy works where you copy it
+        run: python3 tests/test-examples-portable.py
 
       - name: check-index fires on each of its four defects
         run: bash tests/test-check-index.sh

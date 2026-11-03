@@ -1,6 +1,48 @@
 # Changelog
 
 
+## Unreleased — the examples work where you are told to put them · 2026-11-03
+
+**No check changed, and the `references` check was right the whole time.** This is the examples
+being made to keep the promise README makes about them (QA sweep 2026-09-22, D19).
+
+`README.md` says *"`examples/one-task-plan/` — copy it, change two files"*. Copy it outside the
+repository and gate it, with nothing changed, and it failed:
+
+```
+FAIL — references   link target does not resolve: '../../templates/BRIEF.md.template'
+RESULT: FAIL — 1 finding(s). This plan is not operable as written.
+```
+
+**Seven links, in three examples.** `one-task-plan` had one, `human-worker-plan` five, and
+`minimal-passing-plan` — the known-good fixture CI calibrates the gate against — one, on
+`../a-real-first-plan`. Every one of them climbed out of the example directory with `../`, which
+resolves inside the repository and nowhere else. `research-first-plan` was already portable. So the
+first thing a newcomer is told to do with one of these plans was the thing that broke it, and the
+breakage arrived as a failing gate on their own copy, which is the worst possible place to meet it:
+a gate that fails on a file you were told to copy unchanged teaches you to distrust the gate.
+
+Each link is now prose naming the path, so a reader with the repository can still find it, and a
+copy keeps its promise. Nothing points at a sibling example or a repo template any more.
+
+**`tests/test-examples-portable.py`** — 25 checks, five mutants, a silent control. It copies each
+example to its own scratch directory outside the tree and gates it there, and asserts three things,
+in increasing strength: no link in any example climbs out of it; every example README names gates
+PASS once copied; and copying changes no verdict and no finding, which holds for the examples README
+does *not* tell you to copy as well. The copyable set is read out of `README.md` rather than listed
+in the harness — a list there would be a second place to register an example, and the defect being
+fixed was already a document disagreeing with the files. Registered in `.github/workflows/gate.yml`.
+
+**The known-bad example is untouched.** `a-real-first-plan` still fails with 49 findings, and four of
+them are dangling links of its own — `_RULES.md` and two siblings that were never written. They fail
+identically in place, they are the author's, and that example is unedited on purpose. What the
+harness forbids there is a finding caused by the copy, which is the thing that was actually wrong.
+
+**And a workaround went with the defect.** The mutation-probe step in `gate.yml` opened with a `sed`
+that rewrote the fixture's `../a-real-first-plan` link so the copy under `/tmp` would not dangle.
+The link is gone, so the `sed` is gone.
+
+
 ## Unreleased — `-` is not stdin to a shell; a wrapper no longer hides a script · 2026-09-22
 
 The adversarial review of `7a4e381` (T26 in the suite-timing plan) upheld 21 of 28 claims. Its five

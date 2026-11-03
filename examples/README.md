@@ -9,6 +9,13 @@
 One of each is the minimum needed to tell a working validator from a broken one, which is the rule
 [`OPERATING-THE-PLAN.md`](../OPERATING-THE-PLAN.md) §5 applies to every other instrument.
 
+**Every example here is portable: copy one anywhere and it gates exactly as it does in this
+repository.** That is why the ones below name paths like `QUICKSTART.md` in prose instead of linking
+to them — a link climbing out of the example with `../` resolves here and dangles the moment you
+copy it, which is the first thing you are told to do. Seven of them did, until D19.
+[`../tests/test-examples-portable.py`](../tests/test-examples-portable.py) copies each example out
+of the tree and gates it there, so this paragraph cannot quietly stop being true.
+
 `human-worker-plan/` is the third shape, and it is here because it was missing. Grillin supports a plan
 worked by people — [`QUICKSTART.md`](../QUICKSTART.md) §0b question 3 asks it outright — and until now
 nothing shipped that demonstrated it. Three first-time users hit the model floor on a plan of people
