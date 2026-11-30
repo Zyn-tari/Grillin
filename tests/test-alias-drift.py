@@ -72,6 +72,7 @@ def verdict(task_model, persona_model):
 
 print("=== 0 · what counts as a bare alias ===")
 for m, want in (("sonnet", True), ("Opus", True), ("opus[1m]", True), ("haiku", True), ("fable", True),
+                ("opusplan", True),
                 ("claude-sonnet-5", False), ("claude-opus-5-5[1m]", False), ("inherit", False), ("", False)):
     chk(f"is_bare_alias({m!r}) is {want}", VP.is_bare_alias(m), want)
 
@@ -85,6 +86,11 @@ v, _ = verdict("sonnet", "claude-sonnet-5")
 chk("the reverse — task alias, persona version: FAILS", v, "FAIL")
 v, _ = verdict("claude-opus-5", "opus[1m]")
 chk("a context suffix does not make an alias a version: FAILS", v, "FAIL")
+# T8's N11: `opusplan` passed beside every Opus id, 6 of 6. It names no version
+# and runs Sonnet outside plan mode.
+v, line = verdict("claude-opus-5-5", "opusplan")
+chk("persona `opusplan` beside `claude-opus-5-5`: FAILS", v, "FAIL")
+chk("...as an alias, not as a family mismatch", "'opusplan' is a bare alias" in line, True)
 
 print("\n=== 2 · CONTROLS — what agreed for a reason still agrees ===")
 chk("`inherit` pins nothing and agrees with anything", verdict("claude-opus-5", "inherit")[0], "PASS")

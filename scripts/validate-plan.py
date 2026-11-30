@@ -1488,7 +1488,10 @@ def is_bare_alias(model: str) -> bool:
     suffix such as `[1m]` does not change which of the two it is.
     """
     m = re.sub(r"\[[^\]]*\]$", "", (model or "").strip().lower())
-    return m in ("fable", "mythos", "opus", "sonnet", "haiku")
+    # `opusplan` (cc-332-alignment T11, after T8's N11) names no version either,
+    # and is worse than a family alias: it runs Opus in plan mode and Sonnet
+    # otherwise, so half its turns are not on the family it reads as.
+    return m in ("fable", "mythos", "opus", "sonnet", "haiku", "opusplan")
 
 
 def persona_file_model(plan: Path, persona: str):

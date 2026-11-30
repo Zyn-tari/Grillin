@@ -1,6 +1,14 @@
 # Changelog
 
 
+## Unreleased — `opusplan` is a bare alias · 2026-11-30
+
+A fresh adversary (cc-332-alignment T8) found `opusplan` passing the new alias check beside every Opus
+id, 6 of 6. It names no version, and it runs Opus in plan mode and Sonnet otherwise, so half its turns
+are not on the family it reads as. `is_bare_alias()` now counts it: a persona file saying `opusplan`
+beside a task saying `claude-opus-5-5` FAILS with the alias message. `tests/test-alias-drift.py` gains
+the probe (24 checks); its mutant is killed and T6's five mutants still apply and are killed.
+
 ## Unreleased — the docs say what Claude Code 2.1.332 does; Haiku 5.5 owes an effort · 2026-11-30
 
 **One rule changed (D30).** `persona-model` exempted the whole Haiku family from the effort floor,
