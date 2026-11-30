@@ -1,6 +1,28 @@
 # Changelog
 
 
+## Unreleased — a bare model alias no longer passes as agreement with a version · 2026-11-30
+
+**One rule changed, and a plan can feel it.** `persona-model` requires a task's **Model:** and its
+persona file's `model:` to agree, because the runner pins subagents from the persona file first. It
+compared them by family, on the ground — written in the code — that an alias and an identifier "are
+the same choice written two ways". Claude Code 2.1.332 ended that: the `sonnet` alias is Sonnet 5.5 on
+Agent Platform and Foundry and Sonnet 4.5 on Bedrock. A persona file saying `sonnet` beside a task
+saying `claude-sonnet-5` agrees on no provider, and passed.
+
+**An alias beside a version now FAILS**, in either direction, with or without a `[1m]`-style suffix,
+and the message says which side is the alias, why it drifts, and the one-word fix: write the version
+in both places, or `inherit` in the persona file. Unchanged: `inherit` agrees with anything; one id in
+both places agrees; two aliases of one family agree (they move together); two versioned ids of one
+family still agree by family; a family mismatch fails for the old reason.
+
+`tests/test-integration-and-placeholders.py` asserted the old rule — *"alias `opus` agrees with
+`claude-opus-5`"*. That line is **reversed, not deleted**, with a comment saying when and why; it now
+asserts one versioned id in both places agrees, and `tests/test-alias-drift.py` (21 checks, in
+`gate.yml`) owns the new claim with five mutants and a silent control. No shipped example, template or
+doc carries an alias-beside-a-version pair. Calibration holds: known-good 0, known-bad 1 with 49
+findings, no `--run-gates` 2.
+
 ## Unreleased — the examples work where you are told to put them · 2026-11-03
 
 **No check changed, and the `references` check was right the whole time.** This is the examples

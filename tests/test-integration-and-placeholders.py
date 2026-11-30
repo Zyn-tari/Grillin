@@ -126,8 +126,13 @@ T = {"T1": task("T1", owner=AG("claude-opus-5", "high"))}
 v, line = verdict("persona-model", T, files={"_personas/impl.md": "---\nmodel: haiku\n---\nYou are impl.\n"})
 chk("persona file says haiku, task says opus: FAILS", v, "FAIL")
 chk("...naming the file", "_personas/impl.md" in line, True)
-v, _ = verdict("persona-model", T, files={"_personas/impl.md": "---\nmodel: opus\n---\n"})
-chk("CONTROL · alias `opus` agrees with `claude-opus-5`", v, "PASS")
+# REVERSED 2026-11-30 (cc-332-alignment T6, D28). This line used to assert that
+# alias `opus` agrees with `claude-opus-5`, and that was the rule. Claude Code
+# 2.1.332 made an alias resolve differently per provider, so an alias beside a
+# version is now refused; tests/test-alias-drift.py owns that claim and its
+# controls. What stays true here: one versioned id in both places agrees.
+v, _ = verdict("persona-model", T, files={"_personas/impl.md": "---\nmodel: claude-opus-5\n---\n"})
+chk("CONTROL · the same versioned id in both places agrees", v, "PASS")
 v, _ = verdict("persona-model", T, files={"_personas/impl.md": "---\nmodel: inherit\n---\n"})
 chk("CONTROL · `inherit` pins nothing and agrees with anything", v, "PASS")
 v, _ = verdict("persona-model", T, files={"_personas/impl.md": "You are impl. No frontmatter.\n"})

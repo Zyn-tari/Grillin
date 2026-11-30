@@ -163,6 +163,12 @@ jobs:
       - name: placeholders, owners, integration, and a model that takes no effort
         run: python3 tests/test-integration-and-placeholders.py
 
+      # An alias beside a version used to agree by family. Claude Code 2.1.332
+      # made an alias resolve per provider, so the two agree only on some
+      # machines; the persona-model check now refuses that pair (D28).
+      - name: a bare model alias no longer passes as agreement with a version
+        run: python3 tests/test-alias-drift.py
+
       - name: the human-worker example is a valid plan
         run: ./scripts/validate-plan.py examples/human-worker-plan --run-gates
 

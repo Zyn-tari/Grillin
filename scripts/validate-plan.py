@@ -1463,6 +1463,17 @@ def model_family(model: str):
     return None
 
 
+def is_bare_alias(model: str) -> bool:
+    """Is this a family alias (`sonnet`, `opus[1m]`) rather than a versioned id?
+
+    A bare alias names a family and lets the CLI pick the version; which version
+    it picks depends on the provider and moves between releases. A context
+    suffix such as `[1m]` does not change which of the two it is.
+    """
+    m = re.sub(r"\[[^\]]*\]$", "", (model or "").strip().lower())
+    return m in ("fable", "mythos", "opus", "sonnet", "haiku")
+
+
 def persona_file_model(plan: Path, persona: str):
     """`model:` from a persona file's frontmatter, and the file. (None, None) if none.
 
@@ -2185,11 +2196,33 @@ def check_persona_model(f: Findings, plan: Path, tasks: dict, cfg: dict):
         # `model:` first and this task's **Model:** second. Two places holding
         # one fact is one fact that will eventually be two, and the runner would
         # then silently pin to whichever it read — so the two must agree, by
-        # family, since an alias and an identifier are the same choice written
-        # two ways. `inherit` pins nothing and agrees with anything.
+        # family. `inherit` pins nothing and agrees with anything.
+        #
+        # AN ALIAS AND AN IDENTIFIER ARE NO LONGER "THE SAME CHOICE WRITTEN TWO
+        # WAYS". That was this comment's claim, and it stopped being true when
+        # Claude Code 2.1.332 made `sonnet` mean Sonnet 5.5 on Agent Platform and
+        # Foundry while it stays Sonnet 4.5 on Bedrock. A persona file saying
+        # `sonnet` beside a task saying `claude-sonnet-5` agrees on no provider
+        # at all, and passed here by family. An alias is a third place holding
+        # the fact, and it moves without anyone editing the plan (D28,
+        # cc-332-alignment T6). Two bare aliases of one family still agree —
+        # they move together — and two versioned ids of one family still agree
+        # by family, as before; only the alias-beside-a-version pair is refused.
         if mp and model and "<" not in mp.group(1):
             fm, pf = persona_file_model(plan, mp.group(1).strip())
-            if (fm and fm.lower() != "inherit"
+            if (fm and fm.lower() != "inherit" and model_family(fm) == model_family(model)
+                    and is_bare_alias(fm) != is_bare_alias(model)):
+                bad += 1
+                alias, versioned = (fm, model) if is_bare_alias(fm) else (model, fm)
+                f.fail("persona-model", f"{path}:{line_of(path, mm.group(0))}",
+                       f"{tid} declares **Model:** {model!r} and its persona file "
+                       f"{pf.relative_to(plan)} says model: {fm!r}. {alias!r} is a bare "
+                       f"alias and {versioned!r} is a version: Claude Code resolves an "
+                       f"alias per provider (since 2.1.332 `sonnet` is Sonnet 5.5 on "
+                       f"Agent Platform and Foundry, Sonnet 4.5 on Bedrock), so the two "
+                       f"agree only on some machines. Write the version in both, or "
+                       f"`inherit` in the persona file.")
+            elif (fm and fm.lower() != "inherit"
                     and model_family(fm) != model_family(model)):
                 bad += 1
                 f.fail("persona-model", f"{path}:{line_of(path, mm.group(0))}",
