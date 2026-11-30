@@ -32,11 +32,16 @@ from it if you must, write to it never.
 |---|---|---|
 | `<id>` | `<prefix>/<id>-<slug>` | `<path>` |
 
-Creating one:
+Creating one — **by a person or the runner, outside the worker's session**:
 
 ```
 git worktree add <path> -b <prefix>/<id>-<slug> <base-ref>
 ```
+
+A sandboxed Claude Code session cannot do this for itself: since 2.1.323, `git worktree add`, `move`
+and `remove` fail read-only inside the sandbox on macOS and Linux, and so do commits in a worktree the
+session was not started in or given. So a worker is **started in** its declared worktree; it does not
+create one and walk into it.
 
 Removing one, after its branch is merged and its findings are collected:
 

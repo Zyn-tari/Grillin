@@ -1446,7 +1446,24 @@ VALID_EFFORT = {"high", "xhigh", "max"}
 # effort floor above does not apply, and a declared effort is worse than a
 # missing one: it is a pairing that cannot be applied, recorded as if it had
 # been. That is the defect class this whole gate exists to refuse.
-EFFORT_UNSUPPORTED = {"haiku"}
+#
+# KEYED ON THE VERSION, NOT THE FAMILY, since 2026-11-30 (D30, cc-332-alignment
+# T7). This used to be the family `haiku`, which was right while Haiku 4.5 was
+# the only Haiku. Claude Haiku 5.5 TAKES an effort — `low` to `max`, default
+# `medium` (Anthropic's model table, read 2026-11-30 from the claude-api
+# reference cached 2026-11-03) — and the bare alias `haiku` resolves to it
+# (measured on Claude Code 2.1.332, cc-332-alignment T1: `--model haiku` answered
+# as `claude-haiku-5-5`). Exempting the family therefore waived the floor for a
+# model whose own default sits BELOW it: a Haiku 5.5 task with no effort ran at
+# `medium` and passed. The exemption now covers the Haiku generations that reject
+# the parameter, and nothing newer.
+EFFORT_UNSUPPORTED = ("haiku-4", "haiku-3", "3-5-haiku", "3-haiku")
+
+
+def effort_unsupported(model: str) -> bool:
+    """Does this model reject the effort parameter? Only Haiku 4.x and older."""
+    m = (model or "").lower()
+    return model_family(m) == "haiku" and any(k in m for k in EFFORT_UNSUPPORTED)
 
 
 def model_family(model: str):
@@ -2159,7 +2176,7 @@ def check_persona_model(f: Findings, plan: Path, tasks: dict, cfg: dict):
                        f"{tid}'s model is still the template placeholder")
 
         me = RE_EFFORT.search(text)
-        no_effort = model_family(model) in EFFORT_UNSUPPORTED
+        no_effort = effort_unsupported(model)
         if no_effort and me:
             bad += 1
             f.fail("persona-model", f"{path}:{line_of(path, me.group(0))}",
@@ -2168,7 +2185,7 @@ def check_persona_model(f: Findings, plan: Path, tasks: dict, cfg: dict):
                    f"pairing that cannot be applied, recorded as though it were, is "
                    f"the false record this gate exists to refuse. Delete the line.")
         elif no_effort:
-            pass                      # Haiku: no effort, and none is owed
+            pass                      # Haiku 4.x: no effort, and none is owed
         elif not me:
             bad += 1
             f.fail("persona-model", f"{path}:1", f"{tid} names no **Effort:**")

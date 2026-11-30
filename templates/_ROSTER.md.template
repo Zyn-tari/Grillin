@@ -51,6 +51,14 @@ to copy wholesale.
 
 | Persona | Responsible for | Model | Effort | Why this pairing |
 |---|---|---|---|---|
+> **Dated 2026-11-30.** The pairings below were written and reasoned against the Claude 5
+> generation, and those models are still served. The 5.5 generation is current — `claude-opus-5-5`,
+> `claude-sonnet-5-5`, `claude-haiku-5-5` — and nothing below has been re-measured on it, so the ids
+> are left as written rather than swapped for ones nobody priced. If you move a role to 5.5, two
+> facts change under you: Opus 5.5 and Haiku 5.5 default to effort `medium`, not `high`, so the
+> effort must be written down (this roster always does); and Haiku 5.5 takes an effort, where
+> Haiku 4.5 rejected one.
+
 | `adversary` | judging whether the **result is true**; wrote none of it | `claude-opus-5` | `xhigh` | The highest-yield role in the method — on the one job measured end to end, the readers caught 50 defects to the gate's 2. It is looking for what nobody thought to check, which is the hardest thing on this list. |
 | `security` · `money` · `authz` | anything that moves money, grants access, or cannot be undone | `claude-opus-5` | `max` | The one place where the cost of a miss is unbounded. `_RULES.md` already demands **two** passes here; run the second at `max` with fresh context and no sight of the first. |
 | `architect` | shape, seams, the decisions the rest inherit | `claude-opus-5` | `xhigh` | Every later task is priced by this one. A wrong seam is not a bug, it is a month. |

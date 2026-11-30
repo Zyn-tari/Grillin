@@ -272,7 +272,9 @@ no plan text at all — you count, you triage, you grill, you diagram, and you w
 has always been an agreement. Plan mode makes it a fact: the tool layer refuses writes while it
 is on, so nobody in phase 1 can "just fix" the thing they were sent to count. Leaving plan mode
 is your approval, and it is the phase 4 → 5 boundary. Turn it on before phase 0 and off when you
-start writing tasks.
+start writing tasks. (In the desktop app's Code tab and in VS Code, since 2.1.332, a command no
+auto-mode check can judge is *asked about* rather than refused, for plans entered from Manual or
+Accept edits — so there, the refusal is yours to give. The terminal still refuses on its own.)
 
 **Interview before you plan, and use the tool for it.** Phase 0 used to be *restate and stop*.
 Restating finds the misunderstandings you can see; an interview finds the ones you cannot. Claude

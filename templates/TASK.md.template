@@ -109,9 +109,12 @@ it is the progress record, and it is the only one that survives a lost conversat
      method's history were on work that had been priced as routine.
 
      ONE EXCEPTION, AND THE API MAKES IT: `claude-haiku-4-5` rejects the effort parameter
-     outright — it errors, it is not ignored. So a Haiku task declares NO Effort, and the
+     outright — it errors, it is not ignored. So a Haiku 4.5 task declares NO Effort, and the
      gate refuses one that does: a pairing that cannot be applied, recorded as though it
      had been, is the false record this method exists to stop.
+     `claude-haiku-5-5` is NOT the exception: it takes an effort, and its default is
+     `medium` — below the floor — so it declares one like any other model. The bare alias
+     `haiku` resolves to it (Claude Code 2.1.332).
 
      THE EFFORT IS WHAT THE WORKER RUNS AT. The runner passes it as `--effort`. Until
      2026-09-11 it went nowhere, which made the floor above a declaration nothing applied;
@@ -123,7 +126,7 @@ it is the progress record, and it is the only one that survives a lost conversat
      otherwise — and switches the subagent `model` parameter off, so a worker cannot
      quietly escalate its own helpers. If the persona file and this line disagree, the
      gate fails the plan rather than letting the runner pick one. -->
-**Agent:** `<persona — must appear in ../_ROSTER.md>` · **Model:** `<claude-opus-5 | claude-sonnet-5 | claude-haiku-4-5>` · **Effort:** <high | xhigh | max — omit on claude-haiku-4-5>
+**Agent:** `<persona — must appear in ../_ROSTER.md>` · **Model:** `<claude-opus-5-5 | claude-sonnet-5-5 | claude-haiku-5-5 | claude-opus-5 | claude-sonnet-5 | claude-haiku-4-5>` · **Effort:** <high | xhigh | max — omit on claude-haiku-4-5 only>
 **Blocked by:** <ids> · **Blocks:** <ids>
 **Mandatory downstream:** <adversarial passes — TWO, the second with fresh context, on money/authz? integrator?>
 
@@ -246,7 +249,11 @@ Rules: [`../_RULES.md`](../_RULES.md) · Roster: [`../_ROSTER.md`](../_ROSTER.md
      Scaled by size, which is the other reason it is not enforced: phase 5's reduced form at
      size S drops skills deliberately, so an empty line here can be correct.
      Previously spelled as a sentence rather than a field, which is a plausible reason curators
-     never reproduced it; it is a plain `**Skills:**` field now so the register is uniform. -->
+     never reproduced it; it is a plain `**Skills:**` field now so the register is uniform.
+     A SKILL CAN CARRY ITS OWN MODEL. Claude Code runs a skill that sets `model` on that model
+     (since 2.1.330 subagents, forks, compaction and /recap stay on the session's), so part of
+     this task may run on a model the **Model:** line above does not name. Check a skill's
+     frontmatter before listing it on a task whose model matters. -->
 **Skills:** `<skill>` · `<skill>` — **invoke ALL of these before your first tool call, in this
 order.** They are your starting context. Reading them after you begin is worth a fraction of
 reading them before.

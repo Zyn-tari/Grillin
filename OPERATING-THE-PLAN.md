@@ -519,7 +519,7 @@ Honest accounting. A rule a machine cannot check is a preference.
 | Look at the thing before shipping it | ADVISORY | — |
 | A running orchestration script is not edited before its own resume | ADVISORY | — · does not apply to Smokin, which holds no state across a resume to invalidate |
 | A cut run drops input breadth, never a gate | ADVISORY | — |
-| Phases 0–4 run in plan mode | ADVISORY | — · **and permanently so.** No artefact records which mode a phase ran in, so nothing readable from a plan directory could ever check it. Where the harness has a plan mode it is ENFORCED BY THE HARNESS, at the tool layer, which is stronger than anything this gate could do — and invisible to it. |
+| Phases 0–4 run in plan mode | ADVISORY | — · **and permanently so.** No artefact records which mode a phase ran in, so nothing readable from a plan directory could ever check it. Where the harness has a plan mode it is ENFORCED BY THE HARNESS, at the tool layer, which is stronger than anything this gate could do — and invisible to it. Claude Code's terminal refuses writes outright; its desktop Code tab and VS Code, since 2.1.332, may *ask* instead when no auto-mode check can judge a command, so there the enforcement includes a person declining. |
 | Template commentary is deleted before a contract is dispatched | **ENFORCED** | `check_stripped_contract` |
 | Steps and Done means carry no TODO / TBD / 'implement later' | **ENFORCED** | `check_no_placeholders` — the vaguer half of the rule ("add appropriate error handling") needs a reader and is not checked |
 | An owner is a name, not the template's placeholder | **ENFORCED** | `check_owner_status` |

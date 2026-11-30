@@ -169,6 +169,11 @@ jobs:
       - name: a bare model alias no longer passes as agreement with a version
         run: python3 tests/test-alias-drift.py
 
+      # The effort-floor exemption was the Haiku FAMILY. Haiku 5.5 takes an effort
+      # and defaults below the floor; only Haiku 4.x and older reject one (D30).
+      - name: only the Haiku that rejects an effort is exempt from the floor
+        run: python3 tests/test-haiku-effort.py
+
       - name: the human-worker example is a valid plan
         run: ./scripts/validate-plan.py examples/human-worker-plan --run-gates
 

@@ -60,7 +60,11 @@ count of what existed.
 **Where the harness has a plan mode, use it, and the honour system becomes a mechanism.** Claude
 Code's is the reference implementation: while it is on, the tool layer refuses writes, so the
 read-only claim is enforced by the thing running the tools rather than promised by the thing
-using them. Leaving plan mode is a single, explicit, human-approved act — which is exactly the
+using them. **One qualification, from Claude Code 2.1.332:** in the desktop app's Code tab and in
+VS Code, a plan entered from Manual or Accept-edits mode now *asks for approval* instead of
+refusing when no auto-mode safety check can judge a command. There the guarantee rests partly on
+the person at the prompt declining — still a mechanism, but one with a human in it. The terminal
+refuses as before. Leaving plan mode is a single, explicit, human-approved act — which is exactly the
 boundary phase 4 needed and never had. Phase 5 is the first phase that writes; it is also the
 first phase that should be outside plan mode.
 

@@ -1,6 +1,31 @@
 # Changelog
 
 
+## Unreleased — the docs say what Claude Code 2.1.332 does; Haiku 5.5 owes an effort · 2026-11-30
+
+**One rule changed (D30).** `persona-model` exempted the whole Haiku family from the effort floor,
+because Haiku 4.5 rejects the effort parameter. Claude Haiku 5.5 takes one — `low` to `max`, default
+`medium` (Anthropic's model table, read 2026-11-30) — and the bare alias `haiku` resolves to it
+(measured on Claude Code 2.1.332). So a Haiku 5.5 task with no effort, running at `medium` below the
+floor, passed; and one that declared `high` was failed for declaring something its model "rejects".
+The exemption is now Haiku 4.x and older (`effort_unsupported()`), and a Haiku 5.5 or bare-`haiku` task
+owes an effort like any other. `tests/test-haiku-effort.py` — 17 checks in `gate.yml`, four mutants
+killed, silent control passes. Haiku 4.5 behaves exactly as before.
+
+**And the docs catch up:**
+- **Plan mode** (GRILLING, WORKING-WITH-CLAUDE-CODE, OPERATING): the terminal refuses writes; since
+  2.1.332 the desktop Code tab and VS Code may *ask* instead when no auto-mode check can judge a
+  command, so there the guarantee includes a person declining.
+- **`_WORKTREES.md.template`**: since 2.1.323 `git worktree add`/`move`/`remove` fail inside a sandboxed
+  session, so a person or the runner creates the worktree and the worker is started in it.
+- **`TASK.md.template`**: the model placeholder lists the 5.5 generation first; the Haiku comment
+  says only 4.5 omits an effort; the Skills note warns that a skill with its own `model` runs part of
+  a task on a model the contract does not name (2.1.330).
+- **`hooks.json.template`**: `/status` lists hook matchers that never match (2.1.327); compaction hooks
+  carry `agent_id`/`agent_type` for a subagent (2.1.323).
+- **`_ROSTER.md.template`**: dated, not rewritten — its pairings were reasoned against the 5 generation
+  and nobody has re-measured them on 5.5, so the ids stay and a note says what changes if you move.
+
 ## Unreleased — a bare model alias no longer passes as agreement with a version · 2026-11-30
 
 **One rule changed, and a plan can feel it.** `persona-model` requires a task's **Model:** and its
