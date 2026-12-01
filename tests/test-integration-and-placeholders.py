@@ -166,6 +166,46 @@ chk("CONTROL · an unfilled Branch placeholder is not a branch", v, "SKIP")
 v, line = verdict("integration", {"T1": task("T1", extra=BR)}, cfg='{"require_integration": false}')
 chk("turned off, it SKIPs", v, "SKIP")
 
+print("\n=== 6 · a field in a SENTENCE is not a field ===")
+# cc-332-alignment, reported 2026-12-01: the field patterns matched anywhere, so a
+# Steps sentence that mentioned "**Branch:**" declared a branch named after the rest
+# of the sentence, and this check failed a valid plan. A field is where a header puts
+# it: at the start of a line, or after the ` · ` joining fields on one header line.
+PROSE = "1. Nothing here declares a branch; the word **Branch:** in this sentence is prose."
+v, line = verdict("integration", {"T1": task("T1", steps=PROSE)})
+chk("a **Branch:** inside a Steps sentence declares nothing: SKIP", v, "SKIP")
+v, line = verdict("integration", {"T1": task("T1", extra="**Branch:**\nfeat/sneaky")})
+chk("an EMPTY **Branch:** does not take the next line as its value: SKIP", v, "SKIP")
+v, line = verdict("integration", {"T1": task("T1", extra="**Kind:** build · " + BR)})
+chk("CONTROL · a branch after ` · ` on a header line IS declared: FAIL naming it",
+    (v, "feat/a" in line), ("FAIL", True))
+v, line = verdict("integration", {"T1": task("T1", extra=BR),
+                                  "T2": task("T2", blocked="T1", done=MERGE,
+                                             steps="1. This is not a **Kind:** integration")})
+chk("a **Kind:** integration inside a sentence does not make an integrator: FAIL", v, "FAIL")
+WT = "1. Do not put this in the header: **Worktree:** shared-repo"
+v, line = verdict("worktree-disjoint", {"T1": task("T1", steps=WT), "T2": task("T2", steps=WT)})
+chk("a **Worktree:** inside a sentence declares nothing", (v, "no task declares" in line), ("PASS", True))
+
+print("\n=== 6b · each field pattern: header yes, sentence no, newline no ===")
+import importlib.util, importlib.machinery                              # noqa: E402
+_l = importlib.machinery.SourceFileLoader("vp", str(GATE))
+_s = importlib.util.spec_from_loader("vp", _l); G = importlib.util.module_from_spec(_s); _l.exec_module(G)
+FIELDS = {"RE_BLOCKED_BY": "Blocked by", "RE_BLOCKS": "Blocks", "RE_KIND": "Kind",
+          "RE_TIMEBOX": "Timebox", "RE_REVERSIBLE": "Reversible", "RE_ROLLBACK": "Rollback",
+          "RE_MODEL": "Model", "RE_EFFORT": "Effort", "RE_PERSONA": "Agent",
+          "RE_WORKTREE": "Worktree", "RE_BRANCH": "Branch"}
+for name, f in FIELDS.items():
+    rx = getattr(G, name)
+    m1 = rx.search(f"**{f}:** high\n")
+    m2 = rx.search(f"**Owner:** x · **{f}:** high\n")
+    m3 = rx.search(f"1. The word **{f}:** high appears in a sentence.\n")
+    m4 = rx.search(f"**{f}:**\nhigh\n")
+    chk(f"{name}: read at a line start and after ` · `, not in a sentence, not across a newline",
+        (bool(m1) and m1.group(1).strip() == "high", bool(m2) and m2.group(1).strip() == "high",
+         bool(m3), bool(m4) and (m4.group(1) or "").strip() == "high"),
+        (True, True, False, False))
+
 shutil.rmtree(LAB, ignore_errors=True)
 print(f"\n\033[31m{fails} failed\033[0m" if fails else "\n\033[32mall passed\033[0m")
 sys.exit(1 if fails else 0)

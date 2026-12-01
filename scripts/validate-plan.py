@@ -185,8 +185,14 @@ def owner_of(text: str) -> str:
 # Both fields commonly share one line: "**Blocked by:** — · **Blocks:** T2, T4".
 # Stop at the separator or the next bold field, or every entry in Blocks is read
 # as a blocker and the graph check reports a cycle that does not exist.
-RE_BLOCKED_BY = re.compile(r"\*\*Blocked by:\*\*\s*([^·\n]*?)(?=\*\*|·|$)", re.M | re.I)
-RE_BLOCKS = re.compile(r"\*\*Blocks:\*\*\s*([^·\n]*?)(?=\*\*|·|$)", re.M | re.I)
+# A FIELD IS WHERE A HEADER PUTS IT: at the start of a line, or after the ` · `
+# that joins fields on one header line (`**Agent:** x · **Model:** y`). These
+# patterns matched ANYWHERE, so a Steps sentence mentioning "**Branch:**" declared
+# a branch named after the rest of the sentence and failed a valid plan
+# (cc-332-alignment, reported 2026-12-01). `[ \t]*`, not `\s*`, after the name:
+# `\s*` crossed the newline, so an empty field took the next line as its value.
+RE_BLOCKED_BY = re.compile(r"(?:^|·)[ \t]*\*\*Blocked by:\*\*[ \t]*([^·\n]*?)(?=\*\*|·|$)", re.M | re.I)
+RE_BLOCKS = re.compile(r"(?:^|·)[ \t]*\*\*Blocks:\*\*[ \t]*([^·\n]*?)(?=\*\*|·|$)", re.M | re.I)
 RE_MD_LINK = re.compile(r"\[[^\]]*\]\(([^)#][^)]*)\)")
 RE_FENCE = re.compile(r"```[a-z]*\n(.*?)```", re.S)
 RE_TASK_ID = re.compile(r"\b([A-Z]\d{1,3}[a-z]?)\b")
@@ -200,8 +206,8 @@ RE_WORKERS = re.compile(r"^\*\*Workers:\*\*\s*(.+)$", re.M | re.I)
 # NOT anchored to line start: these two share a line, the way Agent/Model/Effort
 # do. Anchoring them made the gate demand a Timebox that was already there, six
 # characters to the right of where it was looking.
-RE_KIND = re.compile(r"\*\*Kind:\*\*\s*([^·\n]+?)\s*(?=\*\*|·|$)", re.M | re.I)
-RE_TIMEBOX = re.compile(r"\*\*Timebox:\*\*\s*([^·\n]+?)\s*(?=\*\*|·|$)", re.M | re.I)
+RE_KIND = re.compile(r"(?:^|·)[ \t]*\*\*Kind:\*\*[ \t]*([^·\n]+?)\s*(?=\*\*|·|$)", re.M | re.I)
+RE_TIMEBOX = re.compile(r"(?:^|·)[ \t]*\*\*Timebox:\*\*[ \t]*([^·\n]+?)\s*(?=\*\*|·|$)", re.M | re.I)
 RE_SHA = re.compile(r"sha256:([0-9a-f]{8,64})", re.I)
 RE_CODE_SPAN = re.compile(r"`([^`\n]+)`")
 RE_SCRIPT_REF = re.compile(r"([\w./-]+\.(?:py|sh|js|mjs|ts))")
@@ -1444,13 +1450,13 @@ def _safe_read(path):
         return ""
 
 
-RE_REVERSIBLE = re.compile(r"\*\*Reversible:\*\*\s*([^·\n]*?)(?=\*\*|·|$)", re.M | re.I)
-RE_ROLLBACK = re.compile(r"\*\*Rollback:\*\*\s*(.+?)$", re.M | re.I)
+RE_REVERSIBLE = re.compile(r"(?:^|·)[ \t]*\*\*Reversible:\*\*[ \t]*([^·\n]*?)(?=\*\*|·|$)", re.M | re.I)
+RE_ROLLBACK = re.compile(r"(?:^|·)[ \t]*\*\*Rollback:\*\*[ \t]*(.+?)$", re.M | re.I)
 RE_PLACEHOLDER = re.compile(r"^\s*(TODO|TBD|N/?A|none|—|-|\?+|<[^>]*>)\s*$", re.I)
 RE_OWNED_PATH = re.compile(r"`([^`\n]+)`")
-RE_MODEL = re.compile(r"\*\*Model:\*\*\s*`?([^`·\n]+?)`?\s*(?=\*\*|·|$)", re.M | re.I)
-RE_EFFORT = re.compile(r"\*\*Effort:\*\*\s*([a-z]+)", re.M | re.I)
-RE_PERSONA = re.compile(r"\*\*(?:Agent|Persona):\*\*\s*`?([^`·\n]+?)`?\s*(?=\*\*|·|$)", re.M | re.I)
+RE_MODEL = re.compile(r"(?:^|·)[ \t]*\*\*Model:\*\*[ \t]*`?([^`·\n]+?)`?\s*(?=\*\*|·|$)", re.M | re.I)
+RE_EFFORT = re.compile(r"(?:^|·)[ \t]*\*\*Effort:\*\*[ \t]*([a-z]+)", re.M | re.I)
+RE_PERSONA = re.compile(r"(?:^|·)[ \t]*\*\*(?:Agent|Persona):\*\*[ \t]*`?([^`·\n]+?)`?\s*(?=\*\*|·|$)", re.M | re.I)
 # Effort is never below `high`. The misses that cost most in this method's
 # history were on work priced as routine — a recon pass that called 34 live
 # re-export shims dead modules, and a CONFIRMED read out of a binary's strings.
@@ -1748,7 +1754,7 @@ def check_paths_disjoint(f: Findings, tasks: dict, cfg: dict):
         f.ok("paths-disjoint", "no two concurrent tasks own the same path")
 
 
-RE_WORKTREE = re.compile(r"\*\*Worktree:\*\*\s*`?([^`·\n]+?)`?\s*(?=\*\*|·|$)", re.M | re.I)
+RE_WORKTREE = re.compile(r"(?:^|·)[ \t]*\*\*Worktree:\*\*[ \t]*`?([^`·\n]+?)`?\s*(?=\*\*|·|$)", re.M | re.I)
 
 
 # The template's own commentary, and how much of it there is. Both numbers are
@@ -1897,7 +1903,7 @@ def check_no_placeholders(f: Findings, tasks: dict, cfg: dict):
                              f"'implement later' in Steps or Done means")
 
 
-RE_BRANCH = re.compile(r"\*\*Branch:\*\*\s*`?([^`·\n]+?)`?\s*(?=\*\*|·|$)", re.M | re.I)
+RE_BRANCH = re.compile(r"(?:^|·)[ \t]*\*\*Branch:\*\*[ \t]*`?([^`·\n]+?)`?\s*(?=\*\*|·|$)", re.M | re.I)
 
 
 def _branch_of(text: str):

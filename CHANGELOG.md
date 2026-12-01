@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — a field in a sentence is not a field · 2026-12-01
+
+Eleven field patterns (`Branch`, `Kind`, `Worktree`, `Model`, `Effort`, `Agent`/`Persona`, `Blocked by`, `Blocks`,
+`Timebox`, `Reversible`, `Rollback`) matched **anywhere** in TASK.md. A Steps sentence mentioning `**Branch:**`
+declared a branch named after the rest of the sentence, and `integration` failed a valid plan (found running
+cc-332-alignment, where a plan step had to be reworded to get past the gate). They now match only where a header puts
+a field — at the start of a line, or after the ` · ` that joins fields on one line — and `[ \t]*` replaces `\s*`
+after the name, so an empty field no longer takes the next line as its value. Every shipped example, template and
+plan contract was scanned first: no real field sits anywhere else. `tests/test-integration-and-placeholders.py` §6
+(5 behaviour checks) and §6b (one check per pattern); 22 mutants, each killed by its own check.
+
 ## Unreleased — a switched-off check does not say PASS · 2026-12-01
 
 `owner` and `status` printed `PASS — every task names an owner` / `…a valid status line` with `require_owner` /
