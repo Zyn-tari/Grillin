@@ -78,15 +78,34 @@ Run before you open anything:
 ```bash
 ./scripts/validate-plan.py examples/minimal-passing-plan --run-gates   # must exit 0
 ./scripts/validate-plan.py examples/a-real-first-plan  --run-gates   # must exit 1
-./scripts/check-drift.py                                             # surfaces must agree
-python3 tests/test-owner-and-ownership.py
+./scripts/check-drift.py                                             # surfaces must agree,
+                                                                     # and this list must name every harness
+python3 tests/test-alias-drift.py
 python3 tests/test-brainstormed.py
+python3 tests/test-check-accounting.py
+python3 tests/test-citation-mirroring.py
+python3 tests/test-citations-and-promises.py
+python3 tests/test-config-contract.py        # needs ~/smokin beside it
+python3 tests/test-contributing-run.py
+python3 tests/test-examples-portable.py
 python3 tests/test-gate-fails-first.py
-python3 tests/test-config-contract.py
-bash    tests/test-human-workers.sh
+python3 tests/test-haiku-effort.py
+python3 tests/test-instrument-fixture.py
+python3 tests/test-integration-and-placeholders.py
+python3 tests/test-layout.py
+python3 tests/test-owner-and-ownership.py
+python3 tests/test-size-table-mirroring.py
+python3 tests/test-status.py
+python3 tests/test-stripped-contract.py
+python3 tests/test-worktree-disjoint.py
 bash    tests/test-check-index.sh
 bash    tests/test-hook-gates-root-plan.sh
+bash    tests/test-human-workers.sh
 ```
+
+Every harness in `tests/` is in that block, and `check-drift.py` fails when one is not — the list
+drifted once (seven of fifteen named), so it is now checked rather than remembered. Paste the whole
+block; a new harness goes into it in the same commit that adds the file.
 
 The known-good fixture passing and the known-bad example failing is the calibration. A gate
 that has not been proven against a known answer authorises every measurement downstream of

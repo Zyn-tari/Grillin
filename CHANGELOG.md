@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — CONTRIBUTING names every harness, and is checked · 2026-12-01
+
+`CONTRIBUTING.md`'s local run named 7 of the harnesses in `tests/` (QA sweep 2026-09-22, decision D23): a
+contributor who followed it verbatim believed they had verified locally while the rest never ran, and CI, which runs
+them all, never disagreed. It now names all 21, and `check-drift.py` fails when it does not — both ways (a harness on
+disk the run omits; a name in the run with no file), reading only the bash block under "Run before you open anything",
+because a name in prose is not a name anybody runs. `tests/test-contributing-run.py` (9 checks) is the probe and the
+control; four mutants of the rule are each killed by their own check (qa-open-ends T7).
+
 ## Unreleased — the two floors nothing probed · 2026-12-01
 
 A QA sweep (2026-09-22) gutted `check_layout`, one of the FLOORS a config cannot turn off, in a throwaway copy:

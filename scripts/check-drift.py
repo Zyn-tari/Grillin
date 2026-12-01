@@ -368,6 +368,31 @@ def main() -> int:
                 bad.append(f"{where} cites {fname} §{m.group(3)} — "
                            f"that file has no section numbered {m.group(3)}")
 
+    # ── the harnesses CONTRIBUTING tells a contributor to run ─────────────────
+    # It named 7 of the 15 in tests/ (QA sweep 2026-09-22, decision D23): a
+    # contributor who ran it verbatim believed they had verified locally while
+    # eight files never ran, and CI, which ran all fifteen, never disagreed. The
+    # list is read from the bash block under "Run before you open anything" — a
+    # name mentioned in prose elsewhere is not a name anybody runs — and checked
+    # both ways: every harness on disk is in it, and everything in it is on disk.
+    try:
+        contrib = (ROOT / "CONTRIBUTING.md").read_text()
+    except OSError as e:
+        print(f"check-drift: {e}", file=sys.stderr)
+        return 2
+    m = re.search(r"Run before you open anything:\s*```bash\n(.*?)```", contrib, re.S)
+    if not m:
+        bad.append("CONTRIBUTING.md has no ```bash block under \"Run before you open anything\" "
+                   "— the local run a contributor follows")
+    else:
+        named = set(re.findall(r"tests/(test-[\w.-]+\.(?:py|sh))", m.group(1)))
+        on_disk = {p.name for p in (ROOT / "tests").glob("test-*") if p.suffix in (".py", ".sh")}
+        for h in sorted(on_disk - named):
+            bad.append(f"tests/{h} is not in CONTRIBUTING.md's local run — a contributor "
+                       f"following it never runs it")
+        for h in sorted(named - on_disk):
+            bad.append(f"CONTRIBUTING.md's local run names tests/{h}, which does not exist")
+
     if bad:
         print("DRIFT — the surfaces disagree:\n")
         for b in bad:
