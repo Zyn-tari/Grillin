@@ -86,10 +86,10 @@ SILENT_BECAUSE = {
                            "is off",
     "invariants":          "not applicable: this plan declares no _INVARIANTS.toml — the layer "
                            "is opt-in by file and its absence is not a defect",
-    # layout, owner and status DO read their keys (T11; owner and status always
-    # did), so the only way they go quiet is being switched off — which the
-    # floors also make a config-integrity FAIL. Calling that "a defect in the
-    # gate" was the reason table lying the way the unread key did.
+    # layout, owner and status read their keys (layout since T11), so the only
+    # way they go quiet is being switched off — which the floors also make a
+    # config-integrity FAIL. owner and status used to print PASS when switched
+    # off instead of going quiet; see check_owner_status (D26).
     "layout":              "turned off: the config does not set require_layout",
     "owner":               "turned off: the config does not set require_owner",
     "paths-disjoint":      "turned off: the config does not set require_paths_disjoint",
@@ -339,9 +339,14 @@ def check_owner_status(f: Findings, tasks: dict, cfg: dict):
                 f.fail("status", f"{path}:{line_of(path, m.group(0))}",
                        f"{tid} status {m.group(1).strip()!r} is not one of "
                        f"{sorted(VALID_STATUS)}")
-    if not missing_owner:
+    # A SWITCHED-OFF CHECK SAYS NOTHING, IT DOES NOT SAY PASS. These two printed
+    # "every task names an owner" / "a valid status line" with their key off and
+    # nothing checked — a PASS for work never done. config-integrity still failed
+    # the run, so no verdict was wrong, but the line was false. Now they go quiet
+    # like every other floor check and the SKIP names the switch (D26).
+    if cfg.get("require_owner", True) and not missing_owner:
         f.ok("owner", "every task names an owner")
-    if not bad_status:
+    if cfg.get("require_status", True) and not bad_status:
         f.ok("status", "every task carries a valid status line")
 
 

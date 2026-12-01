@@ -152,6 +152,23 @@ chk("...and `references` is SKIPped rather than silently missing",
 has("...saying which switch turned it off", cout, "require_refs_resolve")
 chk("...and the arithmetic still closes", sum(tally(cout)[1:]), n_declared)
 
+# owner and status share one function and used to print PASS with their key off
+# — "every task names an owner" over nothing checked (D26). Switched off, each
+# must go quiet and SKIP, and the SKIP LINE ITSELF must name the switch: the
+# config-integrity FAIL names the key too, so "the output mentions it" would
+# pass without the fix.
+def skip_line(out, name):
+    return next((l for l in out.splitlines() if re.match(rf"^SKIP — {name}\s", l)), "")
+
+
+for name, key in (("owner", "require_owner"), ("status", "require_status")):
+    cfgf = LAB / f"{name}-off.json"
+    cfgf.write_text(json.dumps({key: False}))
+    rc, sout = run(GOOD, "--run-gates", "--config", str(cfgf))
+    chk(f"`{name}` with {key} off is SKIPped, not reported PASS", verdicts(sout).get(name), {"SKIP"})
+    chk(f"...and its SKIP line names {key}, not 'a defect in the gate'",
+        (key in skip_line(sout, name), "defect" in skip_line(sout, name)), (True, False))
+
 # And the third: a check that cannot run because the run was cheap.
 rc, iout = run(GOOD)
 chk("without --run-gates the exit code is still 2", rc, 2)

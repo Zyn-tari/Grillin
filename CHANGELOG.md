@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — a switched-off check does not say PASS · 2026-12-01
+
+`owner` and `status` printed `PASS — every task names an owner` / `…a valid status line` with `require_owner` /
+`require_status` off and nothing checked. `config-integrity` still failed the run, so no verdict was ever wrong, but
+the line claimed work that was not done. They now go quiet like every other floor check, and the SKIP line names the
+switch. The entry below claimed the SKIP wording for these two was already reachable; it was not — found while writing
+its probe (qa-open-ends D26). `tests/test-check-accounting.py`: 4 new checks, each read off the SKIP line itself.
+
 ## Unreleased — `require_layout` means something · 2026-12-01
 
 `require_layout` was the one `FLOORS` key no code read (qa-open-ends T8, defect 10): `check_layout` ran whatever the
