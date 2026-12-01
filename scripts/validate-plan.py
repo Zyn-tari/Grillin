@@ -86,8 +86,12 @@ SILENT_BECAUSE = {
                            "is off",
     "invariants":          "not applicable: this plan declares no _INVARIANTS.toml — the layer "
                            "is opt-in by file and its absence is not a defect",
-    "layout":              _ALWAYS,
-    "owner":               _ALWAYS,
+    # layout, owner and status DO read their keys (T11; owner and status always
+    # did), so the only way they go quiet is being switched off — which the
+    # floors also make a config-integrity FAIL. Calling that "a defect in the
+    # gate" was the reason table lying the way the unread key did.
+    "layout":              "turned off: the config does not set require_layout",
+    "owner":               "turned off: the config does not set require_owner",
     "paths-disjoint":      "turned off: the config does not set require_paths_disjoint",
     "persona-model":       "turned off: the config does not set require_persona_model",
     "plan-truth":          "not applicable: this plan has no tasks/<ID>/TASK.md at all — layout "
@@ -105,7 +109,7 @@ SILENT_BECAUSE = {
     "placeholders":        "turned off: the config does not set require_no_placeholders; "
                            "or this plan has no tasks — layout owns that failure",
     "stripped":            "turned off: the config does not set require_stripped_contract; or\n                           this plan has no tasks at all — layout owns that failure",
-    "status":              _ALWAYS,
+    "status":              "turned off: the config does not set require_status",
 }
 # A name with no registered reason still gets a line. Silence is the one state
 # this gate must never leave a reader to interpret, and an unexplained SKIP at
@@ -272,7 +276,14 @@ def find_tasks(plan: Path):
     return tasks
 
 
-def check_layout(f: Findings, plan: Path, tasks: dict):
+def check_layout(f: Findings, plan: Path, tasks: dict, cfg: dict):
+    # ITS OWN KEY, READ THE WAY THE OTHER FOURTEEN READ THEIRS. `require_layout`
+    # was a FLOORS key no code consulted: the check simply always ran, so the key
+    # meant nothing and said otherwise (qa-open-ends T8, defect 10). A config
+    # that turns it off is still refused by config-integrity — the floor holds;
+    # the key now stops lying about what it controls.
+    if not cfg.get("require_layout", True):
+        return
     if not tasks:
         f.fail("layout", str(plan),
                "no tasks/<ID>/TASK.md found — a plan with no locatable tasks "
@@ -2978,7 +2989,7 @@ def main():
     f = Findings()
     self_check(f, cfg)
     tasks = find_tasks(plan)
-    check_layout(f, plan, tasks)
+    check_layout(f, plan, tasks, cfg)
     check_owner_status(f, tasks, cfg)
     check_done_is_command(f, tasks, cfg)
     check_references(f, plan, cfg)

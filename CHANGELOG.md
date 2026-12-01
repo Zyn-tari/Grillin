@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — `require_layout` means something · 2026-12-01
+
+`require_layout` was the one `FLOORS` key no code read (qa-open-ends T8, defect 10): `check_layout` ran whatever the
+key said. It now reads its key the way the other fourteen do; a config that turns it off is still refused by
+`config-integrity`, so the floor holds and the key stops lying. The SKIP reason for `layout`, `owner` and `status`
+said a quiet check was "a defect in the gate"; all three read their keys, so the reason now names the switch.
+`tests/test-layout.py` §4 (4 checks) is the probe; two mutants are each killed by their own check (T11).
+
 ## Unreleased — CONTRIBUTING names every harness, and is checked · 2026-12-01
 
 `CONTRIBUTING.md`'s local run named 7 of the harnesses in `tests/` (QA sweep 2026-09-22, decision D23): a

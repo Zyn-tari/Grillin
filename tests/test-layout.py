@@ -45,17 +45,22 @@ def chk(label, got, want):
         fails += 1
 
 
-def layout_rows(plan):
-    """The gate's `layout` rows for this plan: [(verdict, message-with-location)]."""
-    r = subprocess.run([sys.executable, str(GATE), str(plan)], capture_output=True, text=True)
+def rows_for(check, plan, *extra):
+    """The gate's rows for one check: [(verdict, message-with-location)]."""
+    r = subprocess.run([sys.executable, str(GATE), str(plan), *extra],
+                       capture_output=True, text=True)
     rows = []
     for line in r.stdout.splitlines():
         verdict, sep, rest = line.partition(" — ")
         # A ROW starts with its verdict word; a wrapped continuation line ("this
         # plan has no tasks at all — layout owns that failure") does not.
-        if sep and verdict.isupper() and verdict.isalpha() and rest.split(" ", 1)[0] == "layout":
-            rows.append((verdict.strip(), rest[len("layout"):].strip()))
+        if sep and verdict.isupper() and verdict.isalpha() and rest.split(" ", 1)[0] == check:
+            rows.append((verdict.strip(), rest[len(check):].strip()))
     return rows
+
+
+def layout_rows(plan, *extra):
+    return rows_for("layout", plan, *extra)
 
 
 def fresh(name):
@@ -105,6 +110,29 @@ chk("...naming T9-notes.md and task-extra.md",
     (any("T9-notes.md" in m for m in stray), any("task-extra.md" in m for m in stray)), (True, True))
 chk("SILENT CONTROL: TODO.md, Testing.md and README-extra.md are not flagged",
     any(d in m for m in stray for d in ("TODO.md", "Testing.md", "README-extra.md")), False)
+
+print("\n=== 4 · `require_layout` is read, and the floor still holds ===")
+# qa-open-ends T8, defect 10: the one FLOORS key no code consulted. The check ran
+# whatever the key said, so the key meant nothing. Now it is read the way the
+# other fourteen are — and a config that turns it off is refused by
+# config-integrity, so loosening it is still not a config edit.
+p = fresh("key")
+(p / "notes").mkdir()
+(p / "notes" / "TASK.md").write_text("# a task in the wrong place\n")
+off, on = LAB / "off.json", LAB / "on.json"
+off.write_text('{"require_layout": false}\n')
+on.write_text('{"require_layout": true}\n')
+rows = layout_rows(p, "--config", str(off))
+chk("with require_layout false the layout check does not run — it SKIPs (its key is read)",
+    [v for v, _ in rows], ["SKIP"])
+chk("...and the SKIP names the switch, not 'a defect in the gate'",
+    ("require_layout" in (rows[0][1] if rows else ""), "defect" in (rows[0][1] if rows else "")),
+    (True, False))
+chk("...and config-integrity refuses that config, naming the key",
+    any(v == "FAIL" and "require_layout" in m for v, m in rows_for("config-integrity", p, "--config", str(off))),
+    True)
+chk("SILENT CONTROL: with require_layout true the same plan still fails layout",
+    [v for v, _ in layout_rows(p, "--config", str(on))], ["FAIL"])
 
 print(f"\n{'ALL PASS' if not fails else str(fails) + ' FAILED'}  ({LAB})")
 if not fails:
