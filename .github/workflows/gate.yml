@@ -157,6 +157,14 @@ jobs:
       - name: two concurrent tasks may not share one git worktree
         run: python3 tests/test-worktree-disjoint.py
 
+      # Two FLOORS had no probe anywhere: gutted in a copy, every harness and CI
+      # step stayed green (qa-open-ends T6, a hand audit of all fifteen floors, D20).
+      - name: every task lives in its own tasks/<ID>/ folder
+        run: python3 tests/test-layout.py
+
+      - name: every task carries a valid status line
+        run: python3 tests/test-status.py
+
       - name: template commentary never reaches the worker
         run: python3 tests/test-stripped-contract.py
 

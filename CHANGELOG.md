@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — the two floors nothing probed · 2026-12-01
+
+A QA sweep (2026-09-22) gutted `check_layout`, one of the FLOORS a config cannot turn off, in a throwaway copy:
+the whole suite and `check-drift.py` stayed green. qa-open-ends T6 (decision D20) gave it a probe, then audited
+EVERY floor by hand — gut each check, run every harness and every CI step — to learn the size of the gap.
+
+- **`tests/test-layout.py`** (11 checks): no locatable tasks, a `TASK.md` outside `tasks/<ID>/`, a task-shaped
+  file at the plan root — each asserted on its finding; a clean plan and look-alike names (`TODO.md`,
+  `Testing.md`) are the controls.
+- **`tests/test-status.py`** (9 checks): the audit's second gap. With the status half of `check_owner_status`
+  gutted, every harness and CI step stayed green. A missing `**Status:**` line and a value outside the four
+  are asserted on their findings; the four values and a value with an em-dash note are the controls.
+- **The audit:** 15 of 15 floors (18 gutted units). Before T6, 13 were caught; now all 15 are. Six of the units
+  (`done-self-reference`, `adversary-context`, `confirmed-is-exercised`, `rollback-real`, `paths-disjoint`,
+  `research-task`) are caught only by gate.yml's "every new check fires" step — a probe, but a single one.
+  No meta-check was built (D20); the table is in the plan's `tasks/T6/REPORT.md`.
+
 
 ## Unreleased — `opusplan` is a bare alias · 2026-11-30
 
