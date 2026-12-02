@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — an instrument cannot certify itself, and a mention is not a run · 2026-12-02
+
+`instrument` counted a helper as calibrated when any text naming it also held a calibration word, and that included
+the helper's OWN text: a docstring reading "Self-test against a known fixture: python3 checks/common.py --self-test"
+passed it as proven though nothing ran it (measured on `49ea439`: docstring present PASS, removed FAIL). The word could
+also sit anywhere in a file, so a gate that imported the helper to use it and printed "fixture" vouched for it, and
+`known` matched inside `unknown`. Now an instrument's own text never counts; a filename reference needs the word on the
+same logical line (`python3 tools/ruler.py fixtures/known.txt`, backslash continuations joined); an import needs the
+word on its line or a file whose name says it is a test (`test_common.py`); the words match as words. On a copy of a
+real operator's plan with its self-test removed from the done-commands, the gate went from "1 instrument, proven" to
+FAIL. `tests/test-instrument-fixture.py` §3 (6 probes and controls).
+
 ## Unreleased — a helper a Python gate imports is an instrument · 2026-12-02
 
 `instrument` found a gate's helpers only as literal filenames in the gate's text, so `from common import fixture`

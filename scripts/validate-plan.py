@@ -1382,6 +1382,7 @@ def check_instrument_fixture(f: Findings, plan: Path, tasks: dict, cfg: dict):
     helper named as `checks/common.py` FAILED as uncalibrated, the same helper
     imported PASSED as absent. Imports are now followed to a plan-local module
     (`_py_imports`), and a calibration may name the helper the same way.
+    What counts as a calibration is `_calibrates`.
     """
     if not cfg.get("require_instrument_fixture", True):
         return
@@ -1436,19 +1437,13 @@ def check_instrument_fixture(f: Findings, plan: Path, tasks: dict, cfg: dict):
         f.ok("instrument", "no plan-local instrument is load-bearing in any gate")
         return
 
-    calibration = list(cmds) + [b for _, b in texts] + [
-        b for b in (_safe_read(i) for i in instruments) if b]
+    # (source file or None for a done-command, text). The source matters: an
+    # instrument's own text may never vouch for it (see _calibrates).
+    calibration = [(None, c) for c in cmds] + list(texts) + [
+        (i, b) for i, b in ((i, _safe_read(i)) for i in instruments) if b]
     bad = 0
     for i in sorted(instruments):
-        stem = i.name
-        # Named as a file, or imported as a module: a known-answer test that
-        # does `from common import fixture` calibrates common.py as surely as
-        # one that runs `python3 checks/common.py --self-test`.
-        imported = re.compile(rf"^\s*(?:from\s+[\w.]*\b{re.escape(i.stem)}\b\s+import\b"
-                              rf"|import\s+[\w., ]*\b{re.escape(i.stem)}\b)", re.M)
-        proven = any((stem in c or imported.search(c))
-                     and re.search(r"fixture|golden|known|self-test|selftest", c, re.I)
-                     for c in calibration)
+        proven = any(_calibrates(src, text, i) for src, text in calibration)
         if not proven:
             bad += 1
             f.fail("instrument", f"{i}",
@@ -1517,6 +1512,45 @@ def _py_imports(path: Path, body: str, plan: Path) -> list:
                 except (OSError, ValueError):
                     continue
     return out
+
+
+RE_CALIBRATION_WORD = re.compile(r"(?<![a-z])(?:fixtures?|golden|known|self-?test)(?![a-z])", re.I)
+RE_CALIBRATION_FILE = re.compile(r"(?:^|[_.-])(?:test|tests|selftest|self_test|calib\w*|fixtures?|golden|known)(?:[_.-]|$)", re.I)
+
+
+def _calibrates(src, text: str, instrument: Path) -> bool:
+    """Does this text run `instrument` against a known answer, by the gate's reading?
+
+    THREE WAYS THIS USED TO SAY YES WITHOUT ANYTHING BEING RUN (2026-12-02):
+      · the instrument's OWN text counted. A helper whose docstring said
+        "Self-test: python3 checks/common.py --self-test" against a "known
+        fixture" passed as proven though nothing ran it — measured on grillin
+        49ea439: docstring present PASS, removed FAIL. Principle 8, one level
+        down: nothing certifies itself.
+      · the keyword could sit anywhere in the text. A gate that imported the
+        helper to USE it and mentioned "fixture" in a message was read as
+        calibrating it (a real operator's t2.py did exactly that).
+      · `known` matched inside `unknown`.
+    So: never the instrument's own text; a filename reference counts only with
+    the keyword on the same logical line (`python3 tools/ruler.py
+    fixtures/known.txt`, `python3 checks/common.py --self-test`); an import
+    counts only with the keyword on the import line, or from a file whose own
+    name says it is a test of something (`test_common.py`, `selftest.py`).
+    Still text, still not proof that anything ran — it is a declaration the
+    gate can read, and now it has to be one somebody wrote on purpose.
+    """
+    if src is not None and Path(src).resolve() == instrument.resolve():
+        return False
+    stem = re.escape(instrument.stem)
+    imported = re.compile(rf"^\s*(?:from\s+[\w.]*\b{stem}\b\s+import\b"
+                          rf"|import\s+[\w., ]*\b{stem}\b)")
+    named_test = src is not None and bool(RE_CALIBRATION_FILE.search(Path(src).stem))
+    for line in re.sub(r"\\\n", " ", text).splitlines():
+        if instrument.name in line and RE_CALIBRATION_WORD.search(line):
+            return True
+        if imported.search(line) and (named_test or RE_CALIBRATION_WORD.search(line)):
+            return True
+    return False
 
 
 def _safe_read(path):

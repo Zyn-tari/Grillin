@@ -182,6 +182,44 @@ try:
     kind, line = verdict(pyplan("broken", {"checks/common.py": HELPER,
                                            "checks/gate.py": "from common import (\n"}))
     chk("control · a gate that does not parse still gets a verdict, not a crash", kind in ("PASS", "FAIL"), True)
+
+    # ── 3 · NOTHING CERTIFIES ITSELF, AND A MENTION IS NOT A RUN (2026-12-02) ─
+    SELF_DOC = ('"""Self-test against a known fixture: python3 checks/common.py --self-test"""\n'
+                + HELPER)
+    kind, line = verdict(pyplan("selfcert", {"checks/common.py": SELF_DOC, "checks/gate.py": GATE_IMPORTS}))
+    chk("probe · a helper whose OWN docstring describes its self-test, which nothing runs -> FAIL",
+        (kind, "common.py" in line), ("FAIL", True))
+
+    kind, _ = verdict(pyplan("usesword", {
+        "checks/common.py": HELPER,
+        "checks/gate.py": "import sys\nfrom common import expected\n"
+                          "print('capturing the fixture site')\nsys.exit(1)\n"}))
+    chk("probe · a gate that imports the helper and says 'fixture' on ANOTHER line -> FAIL", kind, "FAIL")
+
+    kind, _ = verdict(pyplan("shellword", {
+        "tools/ruler.py": HELPER,
+        "checks/gate.sh": "#!/usr/bin/env bash\npython3 tools/ruler.py\n# compared with a known answer\nexit 1\n"},
+        done="bash checks/gate.sh"))
+    chk("probe · a gate that runs the ruler on one line and says 'known' on another -> FAIL", kind, "FAIL")
+
+    kind, _ = verdict(pyplan("unknown", {
+        "tools/ruler.py": HELPER,
+        "checks/gate.sh": "#!/usr/bin/env bash\npython3 tools/ruler.py --mode unknown\nexit 1\n"},
+        done="bash checks/gate.sh"))
+    chk("probe · 'unknown' is not the word 'known' -> FAIL", kind, "FAIL")
+
+    kind, line = verdict(pyplan("continued", {
+        "tools/ruler.py": HELPER, "fixtures/known.txt": "measured\n",
+        "checks/gate.sh": "#!/usr/bin/env bash\npython3 tools/ruler.py \\\n  fixtures/known.txt\nexit 1\n"},
+        done="bash checks/gate.sh"))
+    chk("control · a calibration split over a backslash continuation still counts -> PASS",
+        (kind, "1 instrument" in line), ("PASS", True))
+
+    kind, line = verdict(pyplan("importline", {
+        "checks/common.py": HELPER,
+        "checks/gate.py": "import sys\nfrom common import expected  # checked against a known answer below\n"
+                          "sys.exit(0 if expected() == 'measured' else 1)\n"}))
+    chk("control · the calibration keyword on the import line itself counts -> PASS", kind, "PASS")
 finally:
     shutil.rmtree(LAB, ignore_errors=True)
 
