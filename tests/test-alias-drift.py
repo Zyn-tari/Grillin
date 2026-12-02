@@ -15,8 +15,16 @@ Under test:
   1 · PROBES   an alias beside a version FAILS, in either direction, with or
                without a context suffix, and the message says why and how to fix it.
   2 · CONTROLS everything that agreed for a reason still agrees — `inherit`, one
-               id in both places, two aliases of one family, two ids of one family
-               — and a family mismatch still fails for the old reason.
+               id in both places, two aliases of one family — and a family
+               mismatch still fails for the old reason.
+  3 · PROBES   (D38) two versions of one family are two models and FAIL; three
+               spellings of ONE model (a context suffix, the `claude-` prefix, a
+               dated id beside its undated form) still agree; two dates do not.
+
+WHY THE ALIAS PAIR STAYS A FAIL (D38, measured 2026-12-02, Claude Code 2.1.332):
+`--model haiku --permission-mode plan` was answered by claude-sonnet-5-5, 2 of 2,
+while `--model claude-haiku-5-5` in plan mode stayed on Haiku. An alias moves with
+the permission mode, not only the provider.
 
     python3 tests/test-alias-drift.py
 """
@@ -82,6 +90,7 @@ chk("persona `sonnet`, task `claude-sonnet-5`: FAILS", v, "FAIL")
 chk("...naming which side is the alias", "'sonnet' is a bare alias" in line, True)
 chk("...saying why: it resolves per provider", "per provider" in line, True)
 chk("...and how to fix it", "Write the version in both" in line, True)
+chk("...and that it moves with the permission mode too (D38)", "per permission mode" in line, True)
 v, _ = verdict("sonnet", "claude-sonnet-5")
 chk("the reverse — task alias, persona version: FAILS", v, "FAIL")
 v, _ = verdict("claude-opus-5", "opus[1m]")
@@ -96,12 +105,27 @@ print("\n=== 2 · CONTROLS — what agreed for a reason still agrees ===")
 chk("`inherit` pins nothing and agrees with anything", verdict("claude-opus-5", "inherit")[0], "PASS")
 chk("one versioned id in both places agrees", verdict("claude-opus-5", "claude-opus-5")[0], "PASS")
 chk("two aliases of one family agree — they move together", verdict("sonnet", "sonnet")[0], "PASS")
-chk("two versioned ids of one family still agree by family, as before",
-    verdict("claude-sonnet-5", "claude-sonnet-5-5")[0], "PASS")
 v, line = verdict("claude-opus-5", "haiku")
 chk("a family mismatch still FAILS...", v, "FAIL")
 chk("...for the old reason, not the alias one", ("contract does not name" in line,
                                                  "bare alias" in line), (True, False))
+
+print("\n=== 3 · D38 — two versions of one family are two models ===")
+v, line = verdict("claude-sonnet-5", "claude-sonnet-5-5")
+chk("task `claude-sonnet-5`, persona `claude-sonnet-5-5`: FAILS", v, "FAIL")
+chk("...saying the persona file's version is what would run",
+    "would run on 'claude-sonnet-5-5'" in line, True)
+chk("...as two versions, not as a family mismatch or an alias",
+    ("two versions" in line, "bare alias" in line, "would run under a model" in line),
+    (True, False, False))
+chk("a context suffix is not a version: `claude-opus-5-5[1m]` beside `claude-opus-5-5` agrees",
+    verdict("claude-opus-5-5", "claude-opus-5-5[1m]")[0], "PASS")
+chk("the `claude-` prefix is not a version: `opus-5-5` beside `claude-opus-5-5` agrees",
+    verdict("claude-opus-5-5", "opus-5-5")[0], "PASS")
+chk("a dated id beside its undated form agrees",
+    verdict("claude-sonnet-4-5", "claude-sonnet-4-5-20250929")[0], "PASS")
+chk("two different dates are two models: FAILS",
+    verdict("claude-sonnet-4-5-20250514", "claude-sonnet-4-5-20250929")[0], "FAIL")
 
 print()
 shutil.rmtree(LAB, ignore_errors=True)

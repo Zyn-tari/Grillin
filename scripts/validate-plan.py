@@ -1516,6 +1516,30 @@ def is_bare_alias(model: str) -> bool:
     return m in ("fable", "mythos", "opus", "sonnet", "haiku", "opusplan")
 
 
+_RE_DATED = re.compile(r"-\d{8}$")
+
+
+def same_model(a: str, b: str) -> bool:
+    """Do two versioned ids name one model? Exact, after three spellings are folded.
+
+    `claude-opus-5-5[1m]` and `claude-opus-5-5` are one model (the suffix is a
+    context window, not a version); so are `claude-opus-5-5` and `opus-5-5`; and
+    so are a dated id and its UNDATED form. Two different dates are two models.
+    The same rule as Smokin's `_same_model` in bin/smokin_usage.py, which checks
+    the model that answered against the one asked for — the gate and the runner
+    must not disagree about what "the same model" means.
+    """
+    def bare(m):
+        m = re.sub(r"\[[^\]]*\]$", "", (m or "").strip().lower())
+        return re.sub(r"^claude-", "", m)
+    a, b = bare(a), bare(b)
+    if a == b:
+        return True
+    if bool(_RE_DATED.search(a)) != bool(_RE_DATED.search(b)):
+        return _RE_DATED.sub("", a) == _RE_DATED.sub("", b)
+    return False
+
+
 def persona_file_model(plan: Path, persona: str):
     """`model:` from a persona file's frontmatter, and the file. (None, None) if none.
 
@@ -2248,8 +2272,20 @@ def check_persona_model(f: Findings, plan: Path, tasks: dict, cfg: dict):
         # at all, and passed here by family. An alias is a third place holding
         # the fact, and it moves without anyone editing the plan (D28,
         # cc-332-alignment T6). Two bare aliases of one family still agree —
-        # they move together — and two versioned ids of one family still agree
-        # by family, as before; only the alias-beside-a-version pair is refused.
+        # they move together.
+        #
+        # AN ALIAS ALSO MOVES WITH THE PERMISSION MODE (D38, measured 2026-12-02 on
+        # 2.1.332, cc-332-alignment tools/plan-mode-model.out): `--model haiku
+        # --permission-mode plan` was answered by claude-sonnet-5-5, 2 of 2, while
+        # its own init event still said claude-haiku-5-5; `--model
+        # claude-haiku-5-5` in plan mode stayed on Haiku. So the alias does not
+        # even hold its family. That is why the pair below stays a FAIL and was
+        # not softened to a note, as was proposed before the measurement.
+        #
+        # TWO VERSIONS OF ONE FAMILY ARE TWO MODELS (D38). They used to agree "by
+        # family": a task saying claude-sonnet-5 beside a persona file saying
+        # claude-sonnet-5-5 passed, and the runner, reading the persona file
+        # first, ran claude-sonnet-5-5 — a model the contract does not name.
         if mp and model and "<" not in mp.group(1):
             fm, pf = persona_file_model(plan, mp.group(1).strip())
             if (fm and fm.lower() != "inherit" and model_family(fm) == model_family(model)
@@ -2261,9 +2297,21 @@ def check_persona_model(f: Findings, plan: Path, tasks: dict, cfg: dict):
                        f"{pf.relative_to(plan)} says model: {fm!r}. {alias!r} is a bare "
                        f"alias and {versioned!r} is a version: Claude Code resolves an "
                        f"alias per provider (since 2.1.332 `sonnet` is Sonnet 5.5 on "
-                       f"Agent Platform and Foundry, Sonnet 4.5 on Bedrock), so the two "
-                       f"agree only on some machines. Write the version in both, or "
-                       f"`inherit` in the persona file.")
+                       f"Agent Platform and Foundry, Sonnet 4.5 on Bedrock) and per "
+                       f"permission mode (on 2.1.332 `haiku` in plan mode answered as "
+                       f"claude-sonnet-5-5), so the two agree only on some machines and "
+                       f"in some modes. Write the version in both, or `inherit` in the "
+                       f"persona file.")
+            elif (fm and fm.lower() != "inherit" and not is_bare_alias(fm)
+                    and model_family(fm) == model_family(model)
+                    and not same_model(fm, model)):
+                bad += 1
+                f.fail("persona-model", f"{path}:{line_of(path, mm.group(0))}",
+                       f"{tid} declares **Model:** {model!r} and its persona file "
+                       f"{pf.relative_to(plan)} says model: {fm!r} — one family, two "
+                       f"versions. The runner pins subagents from the persona file "
+                       f"first, so this task would run on {fm!r}, a model its own "
+                       f"contract does not name. Write one id in both.")
             elif (fm and fm.lower() != "inherit"
                     and model_family(fm) != model_family(model)):
                 bad += 1

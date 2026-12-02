@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — two versions of one model family are two models · 2026-12-02
+
+`persona-model` passed a task saying `claude-sonnet-5` beside a persona file saying `claude-sonnet-5-5`, because it
+compared them by family. The runner pins subagents from the persona file first, so the task ran on a model its own
+contract does not name. Two versioned ids now agree only when they name one model: a context suffix (`[1m]`), the
+`claude-` prefix and a dated id beside its undated form fold together, and two different dates do not — the same rule
+as Smokin's `_same_model`. The alias-beside-a-version FAIL (D28) stays, and its message now says why with a
+measurement: on Claude Code 2.1.332 `--model haiku --permission-mode plan` was answered by `claude-sonnet-5-5`, 2 of 2,
+while `--model claude-haiku-5-5` in plan mode stayed on Haiku (cc-332-alignment D38). Softening that FAIL to a note
+had been proposed; the measurement is why it was not. `tests/test-alias-drift.py` §3 (7 checks).
+
 ## Unreleased — a field in a sentence is not a field · 2026-12-01
 
 Eleven field patterns (`Branch`, `Kind`, `Worktree`, `Model`, `Effort`, `Agent`/`Persona`, `Blocked by`, `Blocks`,
