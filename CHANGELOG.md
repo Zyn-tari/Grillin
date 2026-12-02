@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — a helper a Python gate imports is an instrument · 2026-12-02
+
+`instrument` found a gate's helpers only as literal filenames in the gate's text, so `from common import fixture`
+named nothing and the helper was never held to a known answer. A real operator's plan had six gates, every one
+importing `checks/common.py`, and the gate printed "no plan-local instrument is load-bearing". Measured on two plans
+identical but for the call: named as a file, the helper FAILED as uncalibrated; imported, it PASSED as absent. Python
+imports are now followed (`ast`, no new dependency) to a plan-local module — beside the gate, at the plan root, or under
+a literal `sys.path.insert`/`append` — including package forms, one level of helper-imports-helper, and a non-empty
+`__init__.py`; the standard library, installed packages, modules outside the plan and empty package markers are not
+instruments. A known-answer test may calibrate a helper by importing it. `tests/test-instrument-fixture.py` §2
+(10 probes and controls); mutants each killed by their own check.
+
 ## Unreleased — two versions of one model family are two models · 2026-12-02
 
 `persona-model` passed a task saying `claude-sonnet-5` beside a persona file saying `claude-sonnet-5-5`, because it

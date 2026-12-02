@@ -39,6 +39,7 @@ __version__ = "1.2.0"
 INSTALLED_FROM = "source checkout"  # rewritten by install.sh
 
 import argparse
+import ast
 import json
 import os
 import stat as stat_mod
@@ -1371,6 +1372,16 @@ def check_instrument_fixture(f: Findings, plan: Path, tasks: dict, cfg: dict):
     IN the done-command is the gate itself, and a gate is not an instrument.
     Scripts the gate CALLS, which live inside the plan, are instruments and must
     be exercised against a known answer.
+
+    A PYTHON GATE CALLS ITS HELPER BY IMPORTING IT (2026-12-02). Until then an
+    instrument was found only as a literal filename in the gate's text, and
+    `from common import fixture` names no file. A real operator's plan had six
+    gates, every one importing `checks/common.py` — the fixture site all six
+    measured against — and the gate printed "no plan-local instrument is
+    load-bearing". Measured on two plans identical but for the call: the
+    helper named as `checks/common.py` FAILED as uncalibrated, the same helper
+    imported PASSED as absent. Imports are now followed to a plan-local module
+    (`_py_imports`), and a calibration may name the helper the same way.
     """
     if not cfg.get("require_instrument_fixture", True):
         return
@@ -1407,8 +1418,9 @@ def check_instrument_fixture(f: Findings, plan: Path, tasks: dict, cfg: dict):
     while frontier and depth < 3:
         nxt = []
         for owner, body in frontier:
-            for ref in RE_SCRIPT_REF.findall(body):
-                rp = resolve(ref)
+            found = [resolve(ref) for ref in RE_SCRIPT_REF.findall(body)]
+            found += _py_imports(owner, body, plan)
+            for rp in found:
                 if rp is None or rp in seen:
                     continue
                 seen.add(rp)
@@ -1429,7 +1441,13 @@ def check_instrument_fixture(f: Findings, plan: Path, tasks: dict, cfg: dict):
     bad = 0
     for i in sorted(instruments):
         stem = i.name
-        proven = any(stem in c and re.search(r"fixture|golden|known|self-test|selftest", c, re.I)
+        # Named as a file, or imported as a module: a known-answer test that
+        # does `from common import fixture` calibrates common.py as surely as
+        # one that runs `python3 checks/common.py --self-test`.
+        imported = re.compile(rf"^\s*(?:from\s+[\w.]*\b{re.escape(i.stem)}\b\s+import\b"
+                              rf"|import\s+[\w., ]*\b{re.escape(i.stem)}\b)", re.M)
+        proven = any((stem in c or imported.search(c))
+                     and re.search(r"fixture|golden|known|self-test|selftest", c, re.I)
                      for c in calibration)
         if not proven:
             bad += 1
@@ -1441,6 +1459,64 @@ def check_instrument_fixture(f: Findings, plan: Path, tasks: dict, cfg: dict):
     if not bad:
         f.ok("instrument",
              f"{len(instruments)} instrument(s), each proven against a known answer")
+
+
+def _py_imports(path: Path, body: str, plan: Path) -> list:
+    """The plan-local files a Python file imports. [] for anything else.
+
+    Python finds a module beside the script it runs (`python3 checks/gate.py`
+    puts `checks/` first on the path), in the working directory — which is the
+    plan root for a done-command — and in any directory the file adds with a
+    literal `sys.path.insert(...)` / `sys.path.append(...)`. Those are the roots
+    searched; a module found outside the plan is not an instrument, and one not
+    found (the standard library, an installed package) is ignored. A file that
+    does not parse imports nothing here: the gate it belongs to fails on its own.
+    """
+    if path.suffix != ".py":
+        return []
+    try:
+        tree = ast.parse(body)
+    except (SyntaxError, ValueError):
+        return []
+    roots = [path.parent, plan]
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ("insert", "append")
+                and ast.unparse(node.func.value) == "sys.path"):
+            for a in node.args:
+                if isinstance(a, ast.Constant) and isinstance(a.value, str):
+                    roots += [plan / a.value, path.parent / a.value]
+    wanted = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            wanted += [(a.name, 0) for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            wanted.append((base, node.level))
+            # `from pkg import mod` and `from . import mod` may name modules.
+            wanted += [(f"{base}.{a.name}" if base else a.name, node.level)
+                       for a in node.names if a.name != "*"]
+    out, plan_r = [], plan.resolve()
+    for name, level in wanted:
+        if not name:
+            continue
+        rel = Path(*name.split("."))
+        bases = [path.parent.joinpath(*[".."] * (level - 1))] if level else roots
+        for b in bases:
+            for cand in (b / f"{rel}.py", b / rel / "__init__.py"):
+                try:
+                    rp = cand.resolve()
+                    if not (rp.is_file() and rp.is_relative_to(plan_r) and rp != path.resolve()):
+                        continue
+                    # An empty package marker measures nothing. Counting it made
+                    # `from checks import common` report checks/__init__.py as an
+                    # uncalibrated instrument (found by this change's own probe).
+                    if rp.name == "__init__.py" and not _safe_read(rp).strip():
+                        continue
+                    out.append(rp)
+                except (OSError, ValueError):
+                    continue
+    return out
 
 
 def _safe_read(path):

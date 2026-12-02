@@ -108,6 +108,80 @@ try:
     chk("control · a plan with no instrument passes, and says which", kind, "PASS")
     chk("control · ...with the no-instrument wording, not silence",
         "no plan-local instrument" in line, True)
+
+    # ── 2 · A PYTHON GATE CALLS ITS HELPER BY IMPORTING IT (2026-12-02) ──────
+    # A real operator's six gates all did `from common import ...`, and the
+    # check said no instrument existed: it only knew a helper by its filename.
+    def pyplan(name, files, done="python3 checks/gate.py"):
+        """minimal-passing-plan, with T2 graded by `done` and these files."""
+        plan = LAB / name
+        shutil.rmtree(plan, ignore_errors=True)
+        shutil.copytree(ROOT / "examples" / "minimal-passing-plan", plan)
+        for rel, body in files.items():
+            (plan / rel).parent.mkdir(parents=True, exist_ok=True)
+            (plan / rel).write_text(body)
+        t2 = plan / "tasks" / "T2" / "TASK.md"
+        t2.write_text(t2.read_text().replace("test -f findings/T2.md", done))
+        return plan
+
+    HELPER = "def expected():\n    return 'measured'\n"
+    GATE_IMPORTS = "import sys\nfrom common import expected\nsys.exit(1)\n"
+
+    kind, line = verdict(pyplan("imp", {"checks/common.py": HELPER, "checks/gate.py": GATE_IMPORTS}))
+    chk("probe · a gate that IMPORTS an uncalibrated helper -> FAIL", kind, "FAIL")
+    chk("probe · ...naming the helper, not the gate", "common.py" in line and "gate.py runs it" in line, True)
+
+    kind, line = verdict(pyplan("syspath", {
+        "lib/ruler.py": HELPER,
+        "checks/gate.py": "import sys\nsys.path.insert(0, 'lib')\nimport ruler\nsys.exit(1)\n"}))
+    chk("probe · a helper reached through a literal sys.path.insert -> FAIL", (kind, "ruler.py" in line), ("FAIL", True))
+
+    kind, line = verdict(pyplan("pkg", {
+        "checks/__init__.py": "", "checks/common.py": HELPER,
+        "checks/gate.py": "import sys\nsys.path.insert(0, '.')\nfrom checks.common import expected\nsys.exit(1)\n"}))
+    chk("probe · `from checks.common import ...` (package form) -> FAIL", (kind, "common.py" in line), ("FAIL", True))
+
+    kind, line = verdict(pyplan("fromname", {
+        "checks/__init__.py": "", "checks/common.py": HELPER,
+        "checks/gate.py": "import sys\nsys.path.insert(0, '.')\nfrom checks import common\nsys.exit(1)\n"}))
+    chk("probe · `from checks import common` (the module is the imported NAME) -> FAIL",
+        (kind, "common.py" in line), ("FAIL", True))
+
+    kind, line = verdict(pyplan("initcode", {
+        "checks/__init__.py": "ROWS = [1, 2, 3]\n", "checks/common.py": HELPER,
+        "checks/gate.py": "import sys\nsys.path.insert(0, '.')\nfrom checks import common\nsys.exit(1)\n"}))
+    chk("probe · a package __init__.py that HAS code is still an instrument",
+        (kind, "__init__.py" in line), ("FAIL", True))
+
+    kind, line = verdict(pyplan("deep", {
+        "checks/common.py": "from _data import ROWS\n", "checks/_data.py": "ROWS = []\n",
+        "checks/gate.py": GATE_IMPORTS}))
+    chk("probe · a helper's own import is followed one level further", "_data.py" in line, True)
+
+    kind, line = verdict(pyplan("cal", {
+        "checks/common.py": HELPER, "checks/gate.py": GATE_IMPORTS,
+        "checks/test_common.py": "import sys\nfrom common import expected\n"
+                                 "# known answer\nsys.exit(0 if expected() == 'measured' else 1)\n"},
+        done="python3 checks/test_common.py && python3 checks/gate.py"))
+    chk("control · an imported helper calibrated by a known-answer test that IMPORTS it -> PASS", kind, "PASS")
+    chk("control · ...and it says it found one", "1 instrument" in line, True)
+
+    kind, line = verdict(pyplan("stdlib", {
+        "checks/gate.py": "import sys, json, pathlib\nfrom os import path\nsys.exit(1)\n"}))
+    chk("control · a gate importing only the standard library has no instrument",
+        (kind, "no plan-local instrument" in line), ("PASS", True))
+
+    outside = LAB / "outside-lib"
+    outside.mkdir(exist_ok=True)
+    (outside / "far.py").write_text(HELPER)
+    kind, line = verdict(pyplan("outside", {
+        "checks/gate.py": f"import sys\nsys.path.insert(0, {str(outside)!r})\nimport far\nsys.exit(1)\n"}))
+    chk("control · a module outside the plan is not a plan-local instrument",
+        (kind, "no plan-local instrument" in line), ("PASS", True))
+
+    kind, line = verdict(pyplan("broken", {"checks/common.py": HELPER,
+                                           "checks/gate.py": "from common import (\n"}))
+    chk("control · a gate that does not parse still gets a verdict, not a crash", kind in ("PASS", "FAIL"), True)
 finally:
     shutil.rmtree(LAB, ignore_errors=True)
 
